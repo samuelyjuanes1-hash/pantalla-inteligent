@@ -2,6 +2,27 @@ package com.samuel.pantalla.widgets
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Upcoming
+import androidx.compose.material.icons.rounded.CalendarViewMonth
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.SelfImprovement
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.CurrencyExchange
+import androidx.compose.material.icons.rounded.CurrencyBitcoin
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.LocalDrink
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.LocalParking
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Chat
@@ -47,6 +68,27 @@ enum class WidgetKind(
     BATTERY("Batería", "Carga, temperatura y estado del cargador", Icons.Rounded.BatteryChargingFull, listOf(WSize(1, 1))),
     NOTES("Notas", "Notas rápidas guardadas en el teléfono", Icons.Rounded.StickyNote2, listOf(WSize(1, 2), WSize(2, 2), WSize(1, 1))),
     REMINDERS("Recordatorios", "Avisos a la hora que elijas", Icons.Rounded.Alarm, listOf(WSize(1, 2), WSize(2, 2), WSize(1, 1))),
+    NEXT_EVENT("Próxima reunión", "Tu siguiente evento con cuenta regresiva", Icons.Rounded.Upcoming, listOf(WSize(2, 1), WSize(1, 1), WSize(2, 2))),
+    MONTH("Mes", "Calendario del mes con el día de hoy", Icons.Rounded.CalendarViewMonth, listOf(WSize(1, 2), WSize(2, 2))),
+    WORLD_CLOCK("Hora mundial", "Nueva York, Madrid, Londres, Tokio", Icons.Rounded.Public, listOf(WSize(1, 1), WSize(2, 1), WSize(1, 2))),
+    TIMER("Temporizador", "Cuenta regresiva de 5, 10 o 25 minutos", Icons.Rounded.HourglassBottom, listOf(WSize(1, 1), WSize(2, 1))),
+    STOPWATCH("Cronómetro", "Medir tiempo con pausa", Icons.Rounded.Timer, listOf(WSize(1, 1), WSize(2, 1))),
+    POMODORO("Pomodoro", "25 min de enfoque y 5 de descanso, con aviso de voz", Icons.Rounded.SelfImprovement, listOf(WSize(1, 1), WSize(2, 1))),
+    SELAH("Selah", "Tu asistente: toca y habla", Icons.Rounded.GraphicEq, listOf(WSize(2, 1), WSize(1, 1))),
+    SHORTCUTS("Apps", "Accesos directos a tus apps", Icons.Rounded.Apps, listOf(WSize(2, 1), WSize(2, 2), WSize(1, 2))),
+    CALCULATOR("Calculadora", "Cuentas rápidas", Icons.Rounded.Calculate, listOf(WSize(1, 2), WSize(2, 2))),
+    CURRENCY("Dólar y euro", "Tasa del dólar, euro y peso mexicano en pesos", Icons.Rounded.CurrencyExchange, listOf(WSize(1, 1), WSize(2, 1), WSize(1, 2))),
+    CRYPTO("Cripto", "Bitcoin, Ethereum y Solana en dólares", Icons.Rounded.CurrencyBitcoin, listOf(WSize(2, 1), WSize(1, 1), WSize(1, 2))),
+    QUOTE("Frase del día", "Una frase para empezar", Icons.Rounded.FormatQuote, listOf(WSize(2, 1), WSize(1, 1), WSize(2, 2))),
+    WATER("Agua", "Vasos de agua del día", Icons.Rounded.LocalDrink, listOf(WSize(1, 1), WSize(2, 1))),
+    VOLUME("Volumen", "Sube, baja o silencia la música", Icons.Rounded.VolumeUp, listOf(WSize(1, 1), WSize(2, 1))),
+    FLASHLIGHT("Linterna", "Enciende la luz del teléfono", Icons.Rounded.FlashlightOn, listOf(WSize(1, 1))),
+    SYSTEM("Sistema", "Memoria, almacenamiento y tiempo encendido", Icons.Rounded.Memory, listOf(WSize(1, 1), WSize(2, 1))),
+    SPEED("Velocidad", "Velocímetro por GPS", Icons.Rounded.Speed, listOf(WSize(1, 1), WSize(2, 1))),
+    COMPASS("Brújula", "Rumbo actual", Icons.Rounded.Explore, listOf(WSize(1, 1), WSize(2, 1))),
+    PARKING("Parqueadero", "Guarda dónde dejaste el carro y vuelve caminando", Icons.Rounded.LocalParking, listOf(WSize(1, 1), WSize(2, 1))),
+    CLAUDE("Uso de Claude", "Tu página de uso de claude.ai", Icons.Rounded.AutoAwesome, listOf(WSize(2, 2), WSize(2, 1), WSize(1, 2))),
+    WEB("Página web", "Cualquier página dentro de un widget", Icons.Rounded.Language, listOf(WSize(2, 2), WSize(2, 1))),
     ;
 
     fun create(size: WSize = sizes.first()) = PlacedWidget(UUID.randomUUID().toString(), name, size.w, size.h)
@@ -91,6 +133,15 @@ object Templates {
             listOf(
                 WidgetKind.AGENDA to WSize(2, 2), WidgetKind.CLOCK to WSize(2, 1), WidgetKind.MAIL to WSize(2, 1),
                 WidgetKind.NOTIFICATIONS to WSize(2, 2), WidgetKind.NOTES to WSize(1, 2), WidgetKind.WEATHER to WSize(1, 1), WidgetKind.BATTERY to WSize(1, 1),
+            )
+        ),
+        Template(
+            "Productivo", "Pomodoro, próxima reunión y tus apps",
+            listOf(
+                WidgetKind.CLOCK to WSize(2, 1), WidgetKind.NEXT_EVENT to WSize(2, 1),
+                WidgetKind.POMODORO to WSize(1, 1), WidgetKind.SELAH to WSize(1, 1), WidgetKind.GMAIL to WSize(2, 1),
+                WidgetKind.MUSIC to WSize(2, 2), WidgetKind.SHORTCUTS to WSize(2, 1), WidgetKind.WATER to WSize(1, 1), WidgetKind.QUOTE to WSize(1, 1),
+                WidgetKind.CLAUDE to WSize(2, 2), WidgetKind.MONTH to WSize(1, 2), WidgetKind.CURRENCY to WSize(1, 2),
             )
         ),
     )

@@ -127,5 +127,12 @@ class Store(private val ctx: Context) {
         ctx.dataStore.edit { it[kCar] = json.encodeToString(list) }
     }
 
+    /** Valores sueltos de widgets (vasos de agua, parqueadero, página web...). */
+    fun value(key: String): Flow<String?> = ctx.dataStore.data.map { it[stringPreferencesKey("kv_$key")] }
+
+    suspend fun setValue(key: String, v: String?) {
+        ctx.dataStore.edit { if (v == null) it.remove(stringPreferencesKey("kv_$key")) else it[stringPreferencesKey("kv_$key")] = v }
+    }
+
     suspend fun remindersNow(): List<Reminder> = reminders.first()
 }

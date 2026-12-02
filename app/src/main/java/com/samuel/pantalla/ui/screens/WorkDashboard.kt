@@ -282,12 +282,12 @@ fun EditOverlay(
 fun AddWidgetDialog(onDismiss: () -> Unit, onAdd: (WidgetKind, WSize) -> Unit) {
     GlassDialog(onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Añadir widget", style = TextStyles.Title)
+            Text("Añadir widget · ${WidgetKind.entries.size} disponibles", style = TextStyles.Title)
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                columns = GridCells.Fixed(4),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.heightIn(max = 300.dp)
+                modifier = Modifier.heightIn(max = 320.dp)
             ) {
                 items(WidgetKind.entries) { k ->
                     GlassCard(corner = 18.dp, padding = PaddingValues(12.dp), onClick = { onAdd(k, k.sizes.first()) }) {
