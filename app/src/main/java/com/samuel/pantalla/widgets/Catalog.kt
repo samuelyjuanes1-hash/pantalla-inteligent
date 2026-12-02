@@ -4,6 +4,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.AlternateEmail
+import androidx.compose.material.icons.rounded.MarkEmailUnread
+import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Mail
 import androidx.compose.material.icons.rounded.MusicNote
@@ -34,8 +38,12 @@ enum class WidgetKind(
     WEATHER("Clima", "Temperatura actual y pronóstico según tu ubicación", Icons.Rounded.WbSunny, listOf(WSize(1, 1), WSize(2, 1), WSize(2, 2))),
     AGENDA("Agenda", "Eventos de hoy y de la semana con cuenta regresiva", Icons.Rounded.Event, listOf(WSize(2, 1), WSize(2, 2), WSize(1, 2))),
     NOTIFICATIONS("Notificaciones", "Todas las notificaciones del teléfono", Icons.Rounded.Notifications, listOf(WSize(2, 2), WSize(1, 2), WSize(2, 1))),
-    MAIL("Correo", "Correos nuevos de Gmail u Outlook", Icons.Rounded.Mail, listOf(WSize(2, 1), WSize(2, 2), WSize(1, 2))),
-    MUSIC("Música", "Tocadiscos para Spotify y otras apps", Icons.Rounded.MusicNote, listOf(WSize(2, 2), WSize(2, 1))),
+    MAIL("Correo (todos)", "Correos nuevos de todas tus apps de correo", Icons.Rounded.Mail, listOf(WSize(2, 1), WSize(2, 2), WSize(1, 2))),
+    GMAIL("Gmail", "Correos nuevos solo de Gmail", Icons.Rounded.MarkEmailUnread, listOf(WSize(2, 1), WSize(2, 2), WSize(1, 2), WSize(1, 1))),
+    OUTLOOK("Outlook", "Correos nuevos solo de Outlook", Icons.Rounded.AlternateEmail, listOf(WSize(2, 1), WSize(2, 2), WSize(1, 2), WSize(1, 1))),
+    MESSAGES("Mensajes", "WhatsApp, SMS y Telegram: escuchar y responder", Icons.Rounded.Chat, listOf(WSize(2, 2), WSize(1, 2), WSize(2, 1))),
+    PLACES("Destinos", "Casa, trabajo y últimos lugares para navegar", Icons.Rounded.Place, listOf(WSize(2, 1), WSize(1, 1), WSize(2, 2))),
+    MUSIC("Música", "Reproductor para Spotify y otras apps", Icons.Rounded.MusicNote, listOf(WSize(2, 2), WSize(2, 1))),
     BATTERY("Batería", "Carga, temperatura y estado del cargador", Icons.Rounded.BatteryChargingFull, listOf(WSize(1, 1))),
     NOTES("Notas", "Notas rápidas guardadas en el teléfono", Icons.Rounded.StickyNote2, listOf(WSize(1, 2), WSize(2, 2), WSize(1, 1))),
     REMINDERS("Recordatorios", "Avisos a la hora que elijas", Icons.Rounded.Alarm, listOf(WSize(1, 2), WSize(2, 2), WSize(1, 1))),
@@ -53,6 +61,14 @@ data class Template(val name: String, val description: String, val items: List<P
 }
 
 object Templates {
+    /** Barra de widgets del carro por defecto. */
+    fun carDefault() = listOf(
+        WidgetKind.MUSIC.create(WSize(2, 1)),
+        WidgetKind.MESSAGES.create(WSize(2, 1)),
+        WidgetKind.AGENDA.create(WSize(2, 1)),
+        WidgetKind.NOTES.create(WSize(1, 1)),
+    )
+
     val all = listOf(
         Template(
             "Completo", "Todo a mano en dos páginas",

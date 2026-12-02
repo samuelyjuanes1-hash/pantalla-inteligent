@@ -60,5 +60,4 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.media:media:1.7.0")
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

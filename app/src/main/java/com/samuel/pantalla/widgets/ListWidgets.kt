@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Event
 import androidx.compose.material.icons.rounded.Mail
+import androidx.compose.material.icons.rounded.AlternateEmail
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +50,8 @@ import com.samuel.pantalla.data.CalEvent
 import com.samuel.pantalla.data.CalendarRepo
 import com.samuel.pantalla.data.NotifItem
 import com.samuel.pantalla.data.NotificationsRepo
+import com.samuel.pantalla.data.Speech
+import com.samuel.pantalla.voice.AppNav
 import com.samuel.pantalla.ui.components.Es
 import com.samuel.pantalla.ui.components.EmptyState
 import com.samuel.pantalla.ui.components.PillButton
@@ -206,6 +210,7 @@ private fun NotificationList(items: List<NotifItem>, compact: Boolean) {
     }
 }
 
+/** Resumen: cuántas notificaciones hay por app y las 3 últimas. La lista completa está en su propia página. */
 @Composable
 fun NotificationsWidget(w: Int, h: Int) {
     val ctx = LocalContext.current
@@ -216,38 +221,60 @@ fun NotificationsWidget(w: Int, h: Int) {
     WidgetScaffold(
         "Notificaciones", Icons.Rounded.Notifications,
         trailing = if (list.isNotEmpty()) ({ Text(list.size.toString(), style = TextStyles.Label.copy(color = Palette.AccentSoft, fontWeight = FontWeight.SemiBold)) }) else null,
-        footer = if (noAccess) ({ PillButton("Activar acceso", onClick = openNotificationAccess()) }) else null,
+        footer = {
+            if (noAccess) PillButton("Activar acceso", onClick = openNotificationAccess())
+            else PillButton("Ver todas", accent = list.isNotEmpty()) { AppNav.request.value = "notifications" }
+        },
     ) {
         when {
             noAccess -> EmptyState("Activa el acceso a notificaciones", "Así la pantalla muestra tus avisos y controla la música.")
             list.isEmpty() -> EmptyState("Todo al día", "No hay notificaciones pendientes.")
-            else -> NotificationList(list, compact = h < 2)
+            else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val byApp = list.groupBy { it.app }.entries.sortedByDescending { it.value.size }
+                Text(
+                    byApp.take(3).joinToString("  ·  ") { "${it.key} ${it.value.size}" },
+                    style = TextStyles.Label, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                NotificationList(list.take(if (h >= 2) 3 else 1), compact = true)
+            }
         }
     }
 }
 
+enum class MailSource(val title: String, val pkg: String?, val appName: String) {
+    ALL("Correo nuevo", null, "Gmail"),
+    GMAIL("Gmail", "com.google.android.gm", "Gmail"),
+    OUTLOOK("Outlook", "com.microsoft.office.outlook", "Outlook"),
+}
+
 @Composable
-fun MailWidget(w: Int, h: Int) {
+fun MailWidget(w: Int, h: Int, source: MailSource = MailSource.ALL) {
     val ctx = LocalContext.current
     val items by NotificationsRepo.items.collectAsState()
     val connected by NotificationsRepo.connected.collectAsState()
-    val mails = items.filter { it.isMail }
+    val mails = items.filter { if (source.pkg == null) it.isMail else it.pkg == source.pkg }
     val noAccess = !connected && !NotificationsRepo.isAccessGranted(ctx)
-    val openGmail = {
-        ctx.packageManager.getLaunchIntentForPackage("com.google.android.gm")
+    val openApp = {
+        val pkg = source.pkg ?: mails.firstOrNull()?.pkg ?: "com.google.android.gm"
+        ctx.packageManager.getLaunchIntentForPackage(pkg)
             ?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         Unit
     }
     WidgetScaffold(
-        "Correo nuevo", Icons.Rounded.Mail,
+        source.title, if (source == MailSource.OUTLOOK) Icons.Rounded.AlternateEmail else Icons.Rounded.Mail,
         trailing = if (mails.isNotEmpty()) ({ Text(mails.size.toString(), style = TextStyles.Label.copy(color = Palette.AccentSoft, fontWeight = FontWeight.SemiBold)) }) else null,
         footer = {
             if (noAccess) PillButton("Activar acceso", onClick = openNotificationAccess())
-            else PillButton("Abrir Gmail", onClick = openGmail)
+            else {
+                PillButton("Abrir ${source.appName}", onClick = openApp)
+                if (mails.isNotEmpty() && w >= 2) PillButton("Leer", icon = Icons.Rounded.VolumeUp) {
+                    Speech.speak(mails.take(5).joinToString(". ") { "De ${it.title}: ${it.text.take(140)}" })
+                }
+            }
         },
     ) {
         when {
-            noAccess -> EmptyState("Activa el acceso a notificaciones", "Los correos nuevos llegan aquí desde Gmail u Outlook.")
+            noAccess -> EmptyState("Activa el acceso a notificaciones", "Los correos nuevos de ${source.appName} llegan aquí.")
             mails.isEmpty() -> EmptyState("Bandeja al día", "No hay correos nuevos sin leer.")
             else -> NotificationList(mails, compact = h < 2)
         }

@@ -39,6 +39,8 @@ import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.Icon
@@ -64,6 +66,10 @@ import com.samuel.pantalla.PantallaApp
 import com.samuel.pantalla.data.PlacedWidget
 import com.samuel.pantalla.ui.components.GlassCard
 import com.samuel.pantalla.ui.components.GlassIconButton
+import com.samuel.pantalla.ui.components.SelahMicButton
+import com.samuel.pantalla.data.NotificationsRepo
+import com.samuel.pantalla.voice.AppNav
+import androidx.compose.material.icons.rounded.Notifications
 import com.samuel.pantalla.ui.theme.Palette
 import com.samuel.pantalla.ui.theme.TextStyles
 import com.samuel.pantalla.widgets.GRID_COLS
@@ -173,7 +179,11 @@ private fun TopBar(
                 BarButton(Icons.Rounded.Check, "Listo", accent = true, onClick = onDone)
             }
         } else {
-            GlassIconButton(Icons.Rounded.Tune, "Editar widgets", size = 44.dp, onClick = onEdit)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                NotificationsButton()
+                SelahMicButton()
+                GlassIconButton(Icons.Rounded.Tune, "Editar widgets", size = 44.dp, onClick = onEdit)
+            }
         }
     }
 }
@@ -233,7 +243,11 @@ private fun PageGrid(
                         WidgetContent(s.kind, s.w, s.h)
                     }
                     AnimatedVisibility(editing, enter = fadeIn(), exit = fadeOut()) {
-                        EditOverlay(s, onMove, onResize, onRemove)
+                        EditOverlay(
+                            s.kind.title, "${s.w}×${s.h}", s.kind.sizes.size > 1,
+                            onPrev = { onMove(s.widget.id, -1) }, onNext = { onMove(s.widget.id, 1) },
+                            onResize = { onResize(s.widget.id) }, onRemove = { onRemove(s.widget.id) },
+                        )
                     }
                 }
             }
@@ -242,27 +256,30 @@ private fun PageGrid(
 }
 
 @Composable
-private fun EditOverlay(s: Slot, onMove: (String, Int) -> Unit, onResize: (String) -> Unit, onRemove: (String) -> Unit) {
+fun EditOverlay(
+    title: String, sizeLabel: String, canResize: Boolean, vertical: Boolean = false,
+    onPrev: () -> Unit, onNext: () -> Unit, onResize: () -> Unit, onRemove: () -> Unit,
+) {
     Box(
         Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).background(Palette.Canvas.copy(alpha = 0.62f)),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(s.kind.title, style = TextStyles.BodyStrong)
-            Text("Tamaño ${s.w}×${s.h}", style = TextStyles.Label)
-            Spacer(Modifier.height(10.dp))
+            Text(title, style = TextStyles.BodyStrong, maxLines = 1)
+            Text("Tamaño $sizeLabel", style = TextStyles.Label)
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassIconButton(Icons.Rounded.ChevronLeft, "Mover antes", size = 40.dp) { onMove(s.widget.id, -1) }
-                if (s.kind.sizes.size > 1) GlassIconButton(Icons.Rounded.AspectRatio, "Cambiar tamaño", size = 40.dp) { onResize(s.widget.id) }
-                GlassIconButton(Icons.Rounded.ChevronRight, "Mover después", size = 40.dp) { onMove(s.widget.id, 1) }
-                GlassIconButton(Icons.Rounded.Close, "Quitar", size = 40.dp) { onRemove(s.widget.id) }
+                GlassIconButton(if (vertical) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.ChevronLeft, "Mover antes", size = 40.dp, onClick = onPrev)
+                if (canResize) GlassIconButton(Icons.Rounded.AspectRatio, "Cambiar tamaño", size = 40.dp, onClick = onResize)
+                GlassIconButton(if (vertical) Icons.Rounded.KeyboardArrowDown else Icons.Rounded.ChevronRight, "Mover después", size = 40.dp, onClick = onNext)
+                GlassIconButton(Icons.Rounded.Close, "Quitar", size = 40.dp, onClick = onRemove)
             }
         }
     }
 }
 
 @Composable
-private fun AddWidgetDialog(onDismiss: () -> Unit, onAdd: (WidgetKind, WSize) -> Unit) {
+fun AddWidgetDialog(onDismiss: () -> Unit, onAdd: (WidgetKind, WSize) -> Unit) {
     GlassDialog(onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Añadir widget", style = TextStyles.Title)
@@ -270,7 +287,7 @@ private fun AddWidgetDialog(onDismiss: () -> Unit, onAdd: (WidgetKind, WSize) ->
                 columns = GridCells.Fixed(3),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.heightIn(max = 260.dp)
+                modifier = Modifier.heightIn(max = 300.dp)
             ) {
                 items(WidgetKind.entries) { k ->
                     GlassCard(corner = 18.dp, padding = PaddingValues(12.dp), onClick = { onAdd(k, k.sizes.first()) }) {
@@ -283,7 +300,6 @@ private fun AddWidgetDialog(onDismiss: () -> Unit, onAdd: (WidgetKind, WSize) ->
                     }
                 }
             }
-            Text("Más widgets llegan en el paso 4 del plan.", style = TextStyles.Label)
         }
     }
 }
@@ -307,6 +323,21 @@ private fun TemplatesDialog(onDismiss: () -> Unit, onApply: (com.samuel.pantalla
                     }
                 }
             }
+        }
+    }
+}
+
+/** Campana con el número de notificaciones; abre la página de notificaciones. */
+@Composable
+fun NotificationsButton(size: androidx.compose.ui.unit.Dp = 44.dp) {
+    val items by NotificationsRepo.items.collectAsState()
+    Box {
+        GlassIconButton(Icons.Rounded.Notifications, "Notificaciones", size = size) { AppNav.request.value = "notifications" }
+        if (items.isNotEmpty()) {
+            Box(
+                Modifier.align(Alignment.TopEnd).size(18.dp).clip(CircleShape).background(Palette.Accent),
+                contentAlignment = Alignment.Center
+            ) { Text(if (items.size > 9) "9+" else items.size.toString(), style = TextStyles.Label.copy(color = Palette.Ink, fontSize = 10.sp)) }
         }
     }
 }

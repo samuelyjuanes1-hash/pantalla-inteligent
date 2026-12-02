@@ -7,6 +7,24 @@ import com.samuel.pantalla.data.NotificationsRepo
 
 /** Lee las notificaciones del teléfono y da acceso a los controles de música. */
 class NotificationService : NotificationListenerService() {
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    companion object {
+        @Volatile var instance: NotificationService? = null
+
+        fun dismiss(key: String) {
+            runCatching { instance?.cancelNotification(key) }
+        }
+    }
+
     override fun onListenerConnected() {
         NotificationsRepo.setConnected(true)
         refresh()

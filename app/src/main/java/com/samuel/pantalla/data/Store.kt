@@ -34,6 +34,9 @@ class Store(private val ctx: Context) {
     private val kReminders = stringPreferencesKey("recordatorios")
     private val kClockFont = stringPreferencesKey("reloj_fuente")
     private val kPlaces = stringPreferencesKey("destinos")
+    private val kHistory = stringPreferencesKey("historial_destinos")
+    private val kVoice = stringPreferencesKey("selah_escucha")
+    private val kCar = stringPreferencesKey("layout_carro")
 
     private inline fun <reified T> decode(raw: String?, fallback: T): T =
         raw?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() } ?: fallback
@@ -90,6 +93,38 @@ class Store(private val ctx: Context) {
 
     suspend fun savePlaces(list: List<Place>) {
         ctx.dataStore.edit { it[kPlaces] = json.encodeToString(list) }
+    }
+
+    /** Direcciones usadas en el carro, la más reciente primero. */
+    val history: Flow<List<String>> = ctx.dataStore.data.map { decode(it[kHistory], emptyList()) }
+
+    suspend fun addHistory(address: String) {
+        ctx.dataStore.edit {
+            val cur = decode(it[kHistory], emptyList<String>())
+            it[kHistory] = json.encodeToString((listOf(address) + cur.filterNot { a -> a.equals(address, true) }).take(30))
+        }
+    }
+
+    suspend fun removeHistory(address: String) {
+        ctx.dataStore.edit {
+            val cur = decode(it[kHistory], emptyList<String>())
+            it[kHistory] = json.encodeToString(cur.filterNot { a -> a == address })
+        }
+    }
+
+    /** Escucha continua de "Selah" (encendida por defecto). */
+    val voiceAlwaysOn: Flow<Boolean> = ctx.dataStore.data.map { it[kVoice] != "no" }
+
+    suspend fun setVoiceAlwaysOn(on: Boolean) {
+        ctx.dataStore.edit { it[kVoice] = if (on) "si" else "no" }
+    }
+
+    /** Widgets de la barra lateral del carro. */
+    val carLayout: Flow<List<PlacedWidget>> =
+        ctx.dataStore.data.map { decode(it[kCar], Templates.carDefault()) }
+
+    suspend fun saveCarLayout(list: List<PlacedWidget>) {
+        ctx.dataStore.edit { it[kCar] = json.encodeToString(list) }
     }
 
     suspend fun remindersNow(): List<Reminder> = reminders.first()
