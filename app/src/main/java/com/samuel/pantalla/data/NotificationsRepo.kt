@@ -2,6 +2,9 @@ package com.samuel.pantalla.data
 
 import android.app.Notification
 import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.Intent
+import android.os.Bundle
 import android.content.Context
 import android.graphics.Bitmap
 import android.service.notification.StatusBarNotification
@@ -18,9 +21,20 @@ data class NotifItem(
     val time: Long,
     val icon: Bitmap?,
     val contentIntent: PendingIntent?,
+    val replyAction: Notification.Action? = null,
 ) {
     val isMail: Boolean get() = pkg in MAIL_APPS
+    val isMessage: Boolean get() = pkg in MESSAGE_APPS
 }
+
+val MESSAGE_APPS = setOf(
+    "com.whatsapp",
+    "com.whatsapp.w4b",
+    "org.telegram.messenger",
+    "com.google.android.apps.messaging",
+    "com.samsung.android.messaging",
+    "com.facebook.orca",
+)
 
 val MAIL_APPS = setOf(
     "com.google.android.gm",
@@ -43,6 +57,16 @@ object NotificationsRepo {
     fun setConnected(value: Boolean) {
         _connected.value = value
         if (!value) _items.value = emptyList()
+    }
+
+    /** Responde un mensaje con la acción de respuesta rápida de la app (como Android Auto). */
+    fun reply(ctx: Context, item: NotifItem, text: String): Boolean {
+        val action = item.replyAction ?: return false
+        val inputs = action.remoteInputs ?: return false
+        val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } }
+        val intent = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        RemoteInput.addResultsToIntent(inputs, intent, results)
+        return runCatching { action.actionIntent.send(ctx, 0, intent); true }.getOrDefault(false)
     }
 
     fun update(ctx: Context, active: Array<StatusBarNotification>?) {
@@ -80,6 +104,7 @@ object NotificationsRepo {
                         }
                     }.getOrNull(),
                     contentIntent = sbn.notification.contentIntent,
+                    replyAction = sbn.notification.actions?.firstOrNull { a -> a.remoteInputs?.isNotEmpty() == true },
                 )
             }
     }

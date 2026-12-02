@@ -11,6 +11,9 @@ import android.media.session.PlaybackState
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.support.v4.media.session.MediaControllerCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
 import com.samuel.pantalla.service.NotificationService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +30,9 @@ data class MusicState(
     val speed: Float = 1f,
     val durationMs: Long = 0,
     val pkg: String = "",
+    val shuffle: Boolean = false,
+    /** 0 = sin repetir, 1 = repetir canción, 2 = repetir todo */
+    val repeat: Int = 0,
 ) {
     fun currentPosition(nowElapsed: Long = SystemClock.elapsedRealtime()): Long {
         if (!playing) return positionMs
@@ -45,6 +51,11 @@ object MusicRepo {
 
     private var manager: MediaSessionManager? = null
     private var controller: MediaController? = null
+    private var compat: MediaControllerCompat? = null
+    private val compatCallback = object : MediaControllerCompat.Callback() {
+        override fun onShuffleModeChanged(shuffleMode: Int) = publish()
+        override fun onRepeatModeChanged(repeatMode: Int) = publish()
+    }
     private val main = Handler(Looper.getMainLooper())
 
     private val callback = object : MediaController.Callback() {
@@ -90,8 +101,15 @@ object MusicRepo {
         val best = list.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } ?: list.firstOrNull()
         if (best?.sessionToken != controller?.sessionToken) {
             controller?.unregisterCallback(callback)
+            compat?.unregisterCallback(compatCallback)
             controller = best
             best?.registerCallback(callback, main)
+            compat = best?.let { b ->
+                appContext?.let { ctx ->
+                    runCatching { MediaControllerCompat(ctx, MediaSessionCompat.Token.fromToken(b.sessionToken)) }.getOrNull()
+                }
+            }
+            compat?.registerCallback(compatCallback, main)
         }
         publish()
     }
@@ -116,6 +134,12 @@ object MusicRepo {
             speed = ps?.playbackSpeed ?: 1f,
             durationMs = md?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0,
             pkg = c.packageName,
+            shuffle = compat?.shuffleMode?.let { it == PlaybackStateCompat.SHUFFLE_MODE_ALL || it == PlaybackStateCompat.SHUFFLE_MODE_GROUP } ?: false,
+            repeat = when (compat?.repeatMode) {
+                PlaybackStateCompat.REPEAT_MODE_ONE -> 1
+                PlaybackStateCompat.REPEAT_MODE_ALL, PlaybackStateCompat.REPEAT_MODE_GROUP -> 2
+                else -> 0
+            },
         )
     }
 
@@ -123,6 +147,24 @@ object MusicRepo {
         val c = controller ?: return
         if (c.playbackState?.state == PlaybackState.STATE_PLAYING) c.transportControls.pause() else c.transportControls.play()
     }
+
+    fun toggleShuffle() {
+        val c = compat ?: return
+        val on = _state.value.shuffle
+        c.transportControls.setShuffleMode(if (on) PlaybackStateCompat.SHUFFLE_MODE_NONE else PlaybackStateCompat.SHUFFLE_MODE_ALL)
+    }
+
+    fun cycleRepeat() {
+        val c = compat ?: return
+        val next = when (_state.value.repeat) {
+            0 -> PlaybackStateCompat.REPEAT_MODE_ALL
+            2 -> PlaybackStateCompat.REPEAT_MODE_ONE
+            else -> PlaybackStateCompat.REPEAT_MODE_NONE
+        }
+        c.transportControls.setRepeatMode(next)
+    }
+
+    fun seekTo(ms: Long) { controller?.transportControls?.seekTo(ms) }
 
     fun next() { controller?.transportControls?.skipToNext() }
     fun previous() { controller?.transportControls?.skipToPrevious() }

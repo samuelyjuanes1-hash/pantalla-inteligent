@@ -69,6 +69,7 @@ import com.samuel.pantalla.ui.theme.TextStyles
 import com.samuel.pantalla.widgets.GRID_COLS
 import com.samuel.pantalla.widgets.GRID_ROWS
 import com.samuel.pantalla.widgets.GlassDialog
+import com.samuel.pantalla.widgets.MusicBackdrop
 import com.samuel.pantalla.widgets.Slot
 import com.samuel.pantalla.widgets.Templates
 import com.samuel.pantalla.widgets.WSize
@@ -225,7 +226,10 @@ private fun PageGrid(
                 Box(
                     Modifier.offset(x, y).size(w, h).graphicsLayer { scaleX = editScale; scaleY = editScale }
                 ) {
-                    GlassCard(Modifier.fillMaxSize(), onLongClick = onLongPress) {
+                    GlassCard(
+                        Modifier.fillMaxSize(), onLongClick = onLongPress,
+                        backdrop = { if (s.kind == WidgetKind.MUSIC) MusicBackdrop() }
+                    ) {
                         WidgetContent(s.kind, s.w, s.h)
                     }
                     AnimatedVisibility(editing, enter = fadeIn(), exit = fadeOut()) {

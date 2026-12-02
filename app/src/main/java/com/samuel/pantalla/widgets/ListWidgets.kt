@@ -49,7 +49,9 @@ import com.samuel.pantalla.data.CalendarRepo
 import com.samuel.pantalla.data.NotifItem
 import com.samuel.pantalla.data.NotificationsRepo
 import com.samuel.pantalla.ui.components.Es
-import com.samuel.pantalla.ui.components.HintBlock
+import com.samuel.pantalla.ui.components.EmptyState
+import com.samuel.pantalla.ui.components.PillButton
+import com.samuel.pantalla.ui.components.WidgetScaffold
 import com.samuel.pantalla.ui.components.WidgetLabel
 import com.samuel.pantalla.ui.components.minutesLabel
 import com.samuel.pantalla.ui.components.openAppSettings
@@ -92,24 +94,27 @@ fun AgendaWidget(w: Int, h: Int) {
         )
     }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WidgetLabel("Agenda de hoy", Icons.Rounded.Event, Modifier.weight(1f))
-            if (next != null) {
-                val mins = (next.begin - System.currentTimeMillis()) / 60_000
-                Text(minutesLabel(mins), style = TextStyles.Label.copy(color = Palette.AccentSoft))
-            }
+    val countdownText = next?.let { minutesLabel((it.begin - System.currentTimeMillis()) / 60_000) }
+    WidgetScaffold(
+        "Agenda de hoy", Icons.Rounded.Event,
+        trailing = if (countdownText != null) ({ Text(countdownText, style = TextStyles.Label.copy(color = Palette.AccentSoft)) }) else null,
+        footer = {
+            if (!granted) PillButton("Dar permiso", onClick = openAppSettings())
+            else PillButton("Abrir calendario", onClick = openCalendar)
         }
+    ) {
         if (!granted) {
-            HintBlock("Sin acceso al calendario", "Permite leer el calendario para ver tus eventos.", "Abrir permisos", openAppSettings())
-            return@Column
+            EmptyState("Sin acceso al calendario", "Permite leer el calendario para ver tus eventos.")
+            return@WidgetScaffold
         }
-        if (h >= 2 && w >= 2) WeekStrip(events, now.toLocalDate())
-        if (todays.isEmpty()) {
-            HintBlock("Día libre", "No tienes más eventos hoy. Di o toca para agregar uno.", "Abrir calendario", openCalendar)
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(todays, key = { it.id.toString() + it.begin }) { e -> EventRow(e, onClick = openCalendar) }
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (h >= 2 && w >= 2) WeekStrip(events, now.toLocalDate())
+            if (todays.isEmpty()) {
+                EmptyState("Día libre", "No tienes más eventos hoy.")
+            } else {
+                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(todays, key = { it.id.toString() + it.begin }) { e -> EventRow(e, onClick = openCalendar) }
+                }
             }
         }
     }
@@ -207,18 +212,15 @@ fun NotificationsWidget(w: Int, h: Int) {
     val items by NotificationsRepo.items.collectAsState()
     val connected by NotificationsRepo.connected.collectAsState()
     val list = items.filterNot { it.isMail }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WidgetLabel("Notificaciones", Icons.Rounded.Notifications, Modifier.weight(1f))
-            if (list.isNotEmpty()) Text(list.size.toString(), style = TextStyles.Label.copy(color = Palette.AccentSoft, fontWeight = FontWeight.SemiBold))
-        }
+    val noAccess = !connected && !NotificationsRepo.isAccessGranted(ctx)
+    WidgetScaffold(
+        "Notificaciones", Icons.Rounded.Notifications,
+        trailing = if (list.isNotEmpty()) ({ Text(list.size.toString(), style = TextStyles.Label.copy(color = Palette.AccentSoft, fontWeight = FontWeight.SemiBold)) }) else null,
+        footer = if (noAccess) ({ PillButton("Activar acceso", onClick = openNotificationAccess()) }) else null,
+    ) {
         when {
-            !connected && !NotificationsRepo.isAccessGranted(ctx) -> HintBlock(
-                "Activa el acceso a notificaciones",
-                "Así la pantalla muestra tus avisos y controla la música.",
-                "Activar acceso", openNotificationAccess()
-            )
-            list.isEmpty() -> HintBlock("Todo al día", "No hay notificaciones pendientes.")
+            noAccess -> EmptyState("Activa el acceso a notificaciones", "Así la pantalla muestra tus avisos y controla la música.")
+            list.isEmpty() -> EmptyState("Todo al día", "No hay notificaciones pendientes.")
             else -> NotificationList(list, compact = h < 2)
         }
     }
@@ -230,23 +232,23 @@ fun MailWidget(w: Int, h: Int) {
     val items by NotificationsRepo.items.collectAsState()
     val connected by NotificationsRepo.connected.collectAsState()
     val mails = items.filter { it.isMail }
+    val noAccess = !connected && !NotificationsRepo.isAccessGranted(ctx)
     val openGmail = {
         ctx.packageManager.getLaunchIntentForPackage("com.google.android.gm")
             ?.let { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         Unit
     }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            WidgetLabel("Correo nuevo", Icons.Rounded.Mail, Modifier.weight(1f))
-            if (mails.isNotEmpty()) Text(mails.size.toString(), style = TextStyles.Label.copy(color = Palette.AccentSoft, fontWeight = FontWeight.SemiBold))
-        }
+    WidgetScaffold(
+        "Correo nuevo", Icons.Rounded.Mail,
+        trailing = if (mails.isNotEmpty()) ({ Text(mails.size.toString(), style = TextStyles.Label.copy(color = Palette.AccentSoft, fontWeight = FontWeight.SemiBold)) }) else null,
+        footer = {
+            if (noAccess) PillButton("Activar acceso", onClick = openNotificationAccess())
+            else PillButton("Abrir Gmail", onClick = openGmail)
+        },
+    ) {
         when {
-            !connected && !NotificationsRepo.isAccessGranted(ctx) -> HintBlock(
-                "Activa el acceso a notificaciones",
-                "Los correos nuevos llegan aquí desde Gmail u Outlook.",
-                "Activar acceso", openNotificationAccess()
-            )
-            mails.isEmpty() -> HintBlock("Bandeja al día", "No hay correos nuevos sin leer.", "Abrir Gmail", openGmail)
+            noAccess -> EmptyState("Activa el acceso a notificaciones", "Los correos nuevos llegan aquí desde Gmail u Outlook.")
+            mails.isEmpty() -> EmptyState("Bandeja al día", "No hay correos nuevos sin leer.")
             else -> NotificationList(mails, compact = h < 2)
         }
     }

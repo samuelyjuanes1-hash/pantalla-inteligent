@@ -24,7 +24,12 @@ import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.runtime.collectAsState
+import com.samuel.pantalla.data.CarBluetooth
 import com.samuel.pantalla.data.MusicRepo
+import com.samuel.pantalla.data.Speech
+import com.samuel.pantalla.ui.components.ambientTouchSource
+import com.samuel.pantalla.ui.screens.greetingText
 import com.samuel.pantalla.data.NotificationsRepo
 import com.samuel.pantalla.ui.components.AmbientBackground
 import com.samuel.pantalla.ui.screens.CarScreen
@@ -37,6 +42,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        Speech.init(this)
+        CarBluetooth.register(this)
+        if (intent?.getBooleanExtra(EXTRA_CAR, false) == true) CarBluetooth.markConnected()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowInsetsControllerCompat(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
@@ -52,11 +60,28 @@ class MainActivity : ComponentActivity() {
                             Manifest.permission.READ_CALENDAR,
                             Manifest.permission.ACCESS_COARSE_LOCATION,
                             Manifest.permission.POST_NOTIFICATIONS,
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.BLUETOOTH_CONNECT,
                         )
                     )
                 }
                 var mode by rememberSaveable { mutableStateOf<Mode?>(null) }
-                Box(Modifier.fillMaxSize()) {
+                var greeted by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    if (!greeted) {
+                        greeted = true
+                        Speech.speak(greetingText(java.time.LocalTime.now().hour) + ", Samuel. Soy Selah. ¿Empezamos en modo trabajo o en el carro?")
+                    }
+                }
+                // Al conectarse al Bluetooth del carro, pasa solo al modo Carro.
+                val carConnected by CarBluetooth.connected.collectAsState()
+                LaunchedEffect(carConnected) {
+                    if (carConnected && mode != Mode.CAR) {
+                        mode = Mode.CAR
+                        Speech.speak("Modo carro activado")
+                    }
+                }
+                Box(Modifier.fillMaxSize().ambientTouchSource()) {
                     AmbientBackground(warm = mode == Mode.CAR)
                     AnimatedContent(
                         targetState = mode,
@@ -75,6 +100,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_CAR, false)) CarBluetooth.markConnected()
+    }
+
+    companion object {
+        const val EXTRA_CAR = "abrir_carro"
     }
 
     override fun onResume() {

@@ -75,3 +75,28 @@ fun PantallaTheme(content: @Composable () -> Unit) {
         content = content
     )
 }
+
+/** Tipografías elegantes para el reloj (se eligen manteniendo presionado el reloj). */
+data class ClockFont(val id: String, val name: String, val family: FontFamily, val weight: FontWeight, val tracking: Float)
+
+val ClockFonts = listOf(
+    ClockFont("outfit", "Outfit", Outfit, FontWeight.Light, -0.03f),
+    ClockFont("instrument", "Instrument Serif", FontFamily(Font(R.font.instrument_serif)), FontWeight.Normal, -0.02f),
+    ClockFont("fraunces", "Fraunces", FontFamily(Font(R.font.fraunces_light, FontWeight.Light)), FontWeight.Light, -0.03f),
+    ClockFont("bodoni", "Bodoni Moda", FontFamily(Font(R.font.bodoni_moda)), FontWeight.Normal, -0.02f),
+    ClockFont("grotesk", "Space Grotesk", FontFamily(Font(R.font.space_grotesk_light, FontWeight.Light)), FontWeight.Light, -0.04f),
+    ClockFont("syne", "Syne", FontFamily(Font(R.font.syne_medium, FontWeight.Medium)), FontWeight.Medium, -0.03f),
+    ClockFont("mono", "JetBrains Mono", FontFamily(Font(R.font.jetbrains_mono_light, FontWeight.Light)), FontWeight.Light, -0.06f),
+)
+
+fun clockFont(id: String?) = ClockFonts.firstOrNull { it.id == id } ?: ClockFonts.first()
+
+fun ClockFont.style(size: Float, color: Color = Palette.Ink) = TextStyle(
+    fontFamily = family, fontWeight = weight, fontSize = size.sp, color = color,
+    letterSpacing = tracking.em, lineHeight = (size * 1.0f).sp, fontFeatureSettings = "tnum",
+    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+        alignment = androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+        trim = androidx.compose.ui.text.style.LineHeightStyle.Trim.Both
+    )
+)

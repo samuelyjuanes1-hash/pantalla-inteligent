@@ -38,29 +38,71 @@ import com.samuel.pantalla.ui.components.rememberNow
 import com.samuel.pantalla.ui.theme.Palette
 import com.samuel.pantalla.ui.theme.TextStyles
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import com.samuel.pantalla.PantallaApp
+import com.samuel.pantalla.ui.theme.ClockFonts
+import com.samuel.pantalla.ui.theme.clockFont
+import com.samuel.pantalla.ui.theme.style
+import com.samuel.pantalla.widgets.GlassDialog
 import java.time.format.DateTimeFormatter
 
 enum class Mode { WORK, CAR }
 
+fun greetingText(hour: Int) = when (hour) {
+    in 5..11 -> "Buenos días"
+    in 12..18 -> "Buenas tardes"
+    else -> "Buenas noches"
+}
+
 /** Pantalla de entrada: a la izquierda la hora, a la derecha los dos modos. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ModeSelectScreen(onSelect: (Mode) -> Unit) {
     val now = rememberNow()
-    val greeting = when (now.hour) {
-        in 5..11 -> "Buenos días"
-        in 12..18 -> "Buenas tardes"
-        else -> "Buenas noches"
+    val greeting = greetingText(now.hour)
+    val store = PantallaApp.instance.store
+    val fontId by store.clockFont.collectAsState(initial = null)
+    val font = clockFont(fontId)
+    var picking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    if (picking) {
+        FontPickerDialog(font.id, onDismiss = { picking = false }) { id ->
+            scope.launch { store.setClockFont(id) }
+            picking = false
+        }
     }
     Row(Modifier.fillMaxSize().padding(horizontal = 40.dp, vertical = 28.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1.1f)) {
             Text(greeting + ", Samuel", style = TextStyles.Body.copy(color = Palette.Secondary))
-            Text("%02d:%02d".format(now.hour, now.minute), style = TextStyles.display(112, FontWeight.Light))
+            // Mantener presionado el reloj para cambiar la tipografía
+            Text(
+                "%02d:%02d".format(now.hour, now.minute),
+                style = font.style(112f),
+                modifier = Modifier.combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() }, indication = null,
+                    onClick = {}, onLongClick = { picking = true }
+                ).padding(vertical = 6.dp)
+            )
             Text(
                 now.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Es)).replaceFirstChar { it.titlecase(Es) },
                 style = TextStyles.Body
             )
             Spacer(Modifier.height(20.dp))
             Text("¿Dónde vas a usar la pantalla?", style = TextStyles.Title.copy(fontWeight = FontWeight.Medium))
+            Spacer(Modifier.height(6.dp))
+            Text("Mantén presionada la hora para cambiar su estilo", style = TextStyles.Label)
         }
         Row(Modifier.weight(1f).fillMaxHeight(0.78f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ModeCard(
@@ -102,6 +144,37 @@ private fun ModeCard(
                 Text(title, style = TextStyles.display(34, FontWeight.SemiBold))
                 Spacer(Modifier.height(6.dp))
                 Text(subtitle, style = TextStyles.Body)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FontPickerDialog(currentId: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val now = rememberNow()
+    GlassDialog(onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("Estilo del reloj", style = TextStyles.Title)
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.heightIn(max = 300.dp)
+            ) {
+                items(ClockFonts) { f ->
+                    val selected = f.id == currentId
+                    GlassCard(
+                        corner = 18.dp, tint = if (selected) Palette.Accent else Color.White,
+                        padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                        onClick = { onPick(f.id) }
+                    ) {
+                        Column {
+                            Text("%02d:%02d".format(now.hour, now.minute), style = f.style(40f), maxLines = 1, softWrap = false)
+                            Spacer(Modifier.height(4.dp))
+                            Text(f.name, style = TextStyles.Label)
+                        }
+                    }
+                }
             }
         }
     }

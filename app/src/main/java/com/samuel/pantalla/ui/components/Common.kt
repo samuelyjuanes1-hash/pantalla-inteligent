@@ -54,21 +54,6 @@ fun WidgetLabel(text: String, icon: ImageVector? = null, modifier: Modifier = Mo
     }
 }
 
-/** Mensaje vacío o de permiso con una acción clara de recuperación. */
-@Composable
-fun HintBlock(title: String, body: String, action: String? = null, onAction: (() -> Unit)? = null) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = TextStyles.BodyStrong, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(body, style = TextStyles.Body, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        if (action != null && onAction != null) {
-            Spacer(Modifier.height(4.dp))
-            GlassCard(corner = 14.dp, padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp), onClick = onAction) {
-                Text(action, style = TextStyles.BodyStrong.copy(color = Palette.AccentSoft))
-            }
-        }
-    }
-}
-
 @Composable
 fun openNotificationAccess(): () -> Unit {
     val ctx = LocalContext.current

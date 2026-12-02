@@ -59,7 +59,8 @@ import com.samuel.pantalla.data.Reminder
 import com.samuel.pantalla.data.ReminderScheduler
 import com.samuel.pantalla.ui.components.GlassCard
 import com.samuel.pantalla.ui.components.GlassIconButton
-import com.samuel.pantalla.ui.components.HintBlock
+import com.samuel.pantalla.ui.components.EmptyState
+import com.samuel.pantalla.ui.components.WidgetScaffold
 import com.samuel.pantalla.ui.components.WidgetLabel
 import com.samuel.pantalla.ui.components.minutesLabel
 import com.samuel.pantalla.ui.theme.Palette
@@ -73,11 +74,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 @Composable
-private fun WidgetHeader(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onAdd: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        WidgetLabel(title, icon, Modifier.weight(1f))
-        GlassIconButton(Icons.Rounded.Add, "Agregar", size = 34.dp, onClick = onAdd)
-    }
+private fun AddButton(onAdd: () -> Unit) {
+    GlassIconButton(Icons.Rounded.Add, "Agregar", size = 32.dp, onClick = onAdd)
 }
 
 @Composable
@@ -87,10 +85,9 @@ fun NotesWidget(w: Int, h: Int) {
     val scope = rememberCoroutineScope()
     var adding by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        WidgetHeader("Notas", Icons.Rounded.StickyNote2) { adding = true }
+    WidgetScaffold("Notas", Icons.Rounded.StickyNote2, trailing = { AddButton { adding = true } }) {
         if (notes.isEmpty()) {
-            HintBlock("Sin notas", if (w * h > 1) "Toca + para escribir una idea rápida." else "Toca + para anotar.")
+            EmptyState("Sin notas", if (w * h > 1) "Toca + para escribir una idea rápida." else "Toca + para anotar.")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(notes, key = { it.id }) { n ->
@@ -190,10 +187,9 @@ fun RemindersWidget(w: Int, h: Int) {
     val now = System.currentTimeMillis()
     val visible = all.filter { !it.done || now - it.at < 60 * 60_000L }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        WidgetHeader("Recordatorios", Icons.Rounded.Alarm) { adding = true }
+    WidgetScaffold("Recordatorios", Icons.Rounded.Alarm, trailing = { AddButton { adding = true } }) {
         if (visible.isEmpty()) {
-            HintBlock("Nada pendiente", if (w * h > 1) "Toca + y elige la hora del aviso." else "Toca + para crear uno.")
+            EmptyState("Nada pendiente", if (w * h > 1) "Toca + y elige la hora del aviso." else "Toca + para crear uno.")
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(visible, key = { it.id }) { r ->
